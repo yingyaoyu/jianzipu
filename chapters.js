@@ -19,7 +19,8 @@ function architecture(i){
  return [
  ()=>fig('YOLO26s · full-page detection','The network searches at three scales. Feature maps from early layers help preserve small side marks alongside much larger glyphs.',yoloFigure())+
  explanation([['Prepare the page','Scale the longer side to 1,024 pixels, preserve the aspect ratio and pad to a square. The input keeps the original column layout.'],['Combine scales','The C3k2 blocks extract local features. Spatial pyramid pooling and attention provide wider context. Upsampling and concatenation join features from different depths.'],['Return to the scan','The one-to-one head returns 21,504 candidates before filtering. Map the corners back to original pixels, suppress overlaps at 0.65 IoU and keep up to 300 regions.']])+
- fig('Training protocol','Fine-tune with AdamW at a starting learning rate of 0.001. The run uses a batch of 2, two warm-up epochs, cosine decay and light translation, scale and brightness changes. The selected epoch maximizes validation AP across IoU 0.50 to 0.95. The confidence threshold maximizes F1 at IoU 0.50.',''),
+ fig('From COCO weights to guqin tablature','We fine-tuned the 9.95-million-parameter <a href="https://arxiv.org/abs/2606.03748">YOLO26s</a> for 30 epochs. The <a href="https://github.com/ultralytics/ultralytics/blob/main/ultralytics/cfg/models/26/yolo26.yaml">three detection heads</a> share one target class. We read raw predictions from the one-to-one branch and apply our own non-maximum suppression to compare all detectors consistently.',
+ '<p>We used AdamW with a starting learning rate of 0.001, batches of two pages, two warm-up epochs and cosine decay. Epoch 27 had the highest validation mAP. A confidence cutoff of 0.27 maximized validation F1 at IoU 0.50.</p><a href="#segmentation/results" class="smallLink">Compare ten detectors on 205 test pages →</a>'),
  ()=>fig('Retrieval and visual decoding','The solid upper route runs on the frozen training gallery. The lower route shows the visual decoder. The R1 experiment measures that decoder on its own, with retrieval disabled.',recognitionFigure())+
  explanation([['Image search','Threshold the ink, trim the outer 1% of its mass on each side and blur a 32 × 32 thumbnail. Center and normalize its 1,024 values. The five closest training examples are ranked by cosine similarity.'],['Visual model','ResNet-18 produces two spatial scales. A 256-dimensional embedding supports learned retrieval. Five local queries inspect tone, finger, position, pluck and string. The Transformer decodes up to 48 steps.'],['What the tree means','The model maps Chinese characters to token IDs and then to learned embeddings. The English tree displays the parsed fields. Later experiments add field supervision and a contrastive loss.']])+
  fig('When can a reading be reused?','The default reader accepts an identical pixel match with a checked, unambiguous label. On new scans the top image is only a candidate. R1 trains on character sequences and roles with loss weights of 1 and 0.2. Its visual proposals are shown separately, pending calibration.',''),
@@ -51,14 +52,17 @@ function splits(){
 }
 function segData(){
  return metrics([['1,701','Pages'],['13','Volumes'],['98,802','Reviewed boxes'],['1','Detection class']])+
- sectionTitle('From page to crop')+`<p>The Tianwenge Qinpu edition pairs images with ordered transcriptions. The project adds pixel coordinates for main glyphs, small annotations, numerals and headings. All regions share the detection class <code>symbol</code>. The volume split keeps neighbouring pages together.</p>`+splits()+
+ sectionTitle('From a scan to a training example')+`<p>Yingkai Liu’s <a href="https://doi.org/10.17632/d6wf3ndx9s.1">JZ-TWG dataset</a> pairs scans of the 1876 <i>Tianwenge Qinpu</i> with 67,795 transcription entries. We marked the position of each visible unit. A compound tablature glyph fills one box. A small instruction such as <span lang="zh">上九</span> also occupies one box, even though it contains two characters.</p>`+
+ explanation([['65,314 main glyphs','Each box keeps the fingering components together so the next stage can read them as one gesture.'],['31,026 small annotations','A side instruction can span several characters. Grouping them preserves the instruction alongside the main glyph.'],['2,462 other regions','The inventory also includes 2,094 standalone numerals, 97 headings and 271 other marks. All five types share the detection class <code>symbol</code>.']])+
+ sectionTitle('Split by volume','<a class="smallLink" href="#segmentation/results">See test results →</a>')+
+ `<p>Whole volumes stay together so neighbouring pages share one split. Training used the frozen v1.0.1 boxes. The v1.0.3 review changed boundaries on 14 training pages. Validation and test images and boxes stayed identical. The last column counts the subset with reviewed readings for recognition.</p>`+splits()+
  sectionTitle('A stroke across a boundary')+`<div class="panel boundary">${[['twg8-0012',[44,907,85,1080],[44,897,85,1065]],['twg9-0020',[41,466,83,579],[41,457,83,579]]].map(([p,old,b])=>{
    let page=pageMap.get(p);return `<div>${[old,b].map((a,i)=>`<figure>${tallCrop(archivePath(p),page.w,page.h,a)}<figcaption>${i?'Revised':'Earlier'}</figcaption></figure>`).join('')}</div>`
  }).join('')}<div><h3>Restoring the top stroke of 吟</h3><p>On two training pages, the first stroke of a vibrato mark fell into the previous box. Four boundaries changed in v1.0.3. The source images and IDs stayed fixed.</p>${locationLink('twg9-0020-A015','Inspect the original','smallLink')}</div></div>`+
  sectionTitle('Explore selected pages')+archiveHTML()
 }
 function archiveHTML(){
- return `<p>This exhibition includes 18 of the 1,701 historical pages and 28 revision records. Choose a page or crop to see its label and position. Validation pages also offer a YOLO overlay. Local flags and notes can be exported without changing the archive.</p><section class="archive panel" id="archive"></section>`
+ return `<p>This exhibition includes 18 of the 1,701 historical pages and 28 revision records. Choose a page or crop to see its label and position. Compare ten detectors on the test pages or inspect Studio predictions on the validation pages. Local flags and notes can be exported without changing the archive.</p><section class="archive panel" id="archive"></section>`
 }
 function recData(){
  return metrics([['67,795','Published entries'],['98,802','Located regions'],['53,692','Reviewed labels'],['39,392','Training examples']])+
@@ -78,11 +82,38 @@ function initRevisions(){
   }show()
 }
 function segResults(){
- const {best,history}=detector;
- return metrics([[pct(best.AP50_95,2),'AP 50–95'],[pct(best.AP50,2),'AP 50'],[pct(best.iou50.P,2),'Precision · IoU 0.50'],[pct(best.iou50.R,2),'Recall · IoU 0.50']])+
- fig('Validation on 278 pages','YOLO26s trained on frozen v1.0.1. This snapshot covers the first '+history.length+' epochs. Epoch '+best.epoch+' gave the highest mean average precision across ten overlap thresholds. The browser uses the revised v1.0.3 labels.',historyChart(history,a=>a.AP50_95,best.epoch))+
- `<p>At a confidence threshold of ${best.threshold}, the validation run correctly located ${nfmt(best.iou50.TP)} of 16,277 regions, missed ${best.iou50.FN} and returned ${best.iou50.FP} extra detections. These figures apply to the frozen validation split. No test score is reported here.</p>`+
- sectionTitle('Compare detector and reviewed boxes')+`<p>The amber layer shows a separate CPU inference pass over all 278 validation pages with the selected checkpoint. This gallery shows selected examples. Select a region to inspect its label.</p><section class="archive panel" id="archive"></section>`
+ const {best,history,benchmark}=detector;
+ const top=benchmark[0].test,runner=benchmark[1].test;
+ const score=x=>pct(x,2);
+ const rows=benchmark.map(({name,label,source,test:t},i)=>{
+   const s=t.iou50;
+   return `<tr class="${i===0?'on':''}"><td><a href="${source}">${name}</a><small>${label}</small></td>
+    <td><div class="apValue"><span class="apTrack"><span style="width:${t.AP50_95*100}%"></span></span><b>${score(t.AP50_95)}</b></div></td>
+    ${[t.AP50,t.AP75,s.P,s.R,s.F1].map(x=>`<td>${score(x)}</td>`).join('')}
+    <td>${nfmt(s.FP)}</td><td>${nfmt(s.FN)}</td></tr>`
+ }).join('');
+ return metrics([[score(top.AP50_95),'Test mAP 50–95'],[score(top.iou50.F1),'F1 · IoU 0.50'],['12,084','Matches out of 12,144'],['156 / 205','Pages with no misses or extras']])+
+ sectionTitle('Ten detectors on the same 205 pages','<a class="lineBtn" download href="segmentation-results.csv">Download results CSV ↓</a>')+
+ `<p>Our epoch 27 YOLO26s ranked first on volumes 17 and 18 of <i>Tianwenge Qinpu</i>. It scored <b>${score(top.AP50_95)}</b> mAP, <b>${((top.AP50_95-runner.AP50_95)*100).toFixed(2)} percentage points</b> ahead of the strongest baseline, the YOLO11m Chinese character detector (${score(runner.AP50_95)}).</p>
+ <p>We fine-tuned only the Studio model on our <a href="#segmentation/data">tablature boxes</a>. The nine baselines kept their public weights. We chose each detector’s confidence threshold on the validation set. The comparison measures how well those weights transfer to this task.</p>
+ <div class="tableWrap segRank" role="region" aria-label="Test results ranked by mean average precision" tabindex="0"><table>
+ <thead><tr>${['Detector','mAP 50–95','AP 50','AP 75','Precision','Recall','F1','Extra','Missed'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
+ <tbody>${rows}</tbody></table></div>
+ <p class="segNote">Model names link to their sources. Each bar spans 0 to 100%. Precision, recall, F1 and error counts use IoU ≥ 0.50. The CSV includes the thresholds, validation scores and 201-page sensitivity check, with rates on a 0–1 scale.</p>`+
+ explanation([['What counts as a match?','Intersection over union (IoU) measures how much two boxes overlap. At IoU 0.50 the model found 12,084 regions, missed 60 and added 83. The stricter 0.75 cutoff reduced the number of matches to 11,721.'],
+ ['Small notes explain most misses','The model found all 8,131 main glyphs at IoU 0.50. Small annotations accounted for 52 of the 60 misses. It found 3,574 of 3,626 annotation groups, compared with 155 for YOLO11m. We used the v1.0.3 region types to count misses.'],
+ ['One line can become many boxes','On page 80 of volume 18, the detector split three long text regions into individual characters. That page alone contributed 21 of the 83 extra detections. On 156 pages, every box matched and none were extra.']])+
+ `<details class="segMethod"><summary>Evaluation protocol and sensitivity check</summary>
+ <p>We calculated <a href="https://github.com/cocodataset/cocoapi/blob/master/PythonAPI/pycocotools/cocoeval.py">COCO box AP</a> at ten IoU cutoffs from 0.50 to 0.95 in steps of 0.05. The mean gives mAP 50–95. All detections share one class. These scores measure localization before crop padding. They do not assess the musical reading.</p>
+ <p>YOLO models used 1,024 px inputs, HRCenterNet 512 px and SAM 3 1,008 px. SAM 3 received the text prompt “large printed Chinese character” without points or boxes. We discarded scores below 0.001, applied overlap suppression at IoU 0.65 and kept up to 300 boxes per page. AP uses the top 100. For counts, we matched detections in descending score order to the best unused reference box.</p>
+ <p>The 501-class YOLO11n reached a maximum test IoU of 0.341. No detection met the 0.50 cutoff. All validation thresholds tied at zero F1, so the tie rule selected the highest threshold, 0.99.</p>
+ <p>Earlier exploratory work included four test pages (17-0023, 17-0067, 17-0081 and 18-0046). Excluding them left 201 pages and 11,883 boxes. Using the same predictions and thresholds, YOLO26s still ranked first at 82.23% mAP.</p></details>`+
+ sectionTitle('Compare predictions on a score page')+
+ `<p>Choose a detector to see its boxes in amber over the reviewed regions in green. On the first page of volume 17, Studio found all 55 regions. The Chinese character YOLO11m found 45. The two test pages in this gallery support all ten detectors. The two validation examples show Studio predictions only.</p><section class="archive panel" id="archive"></section>`+
+ sectionTitle('How we chose epoch 27')+
+ fig('Validation · 278 pages across 30 epochs',`Validation mAP peaked at ${score(best.AP50_95)} in epoch ${best.epoch}. We fixed that checkpoint and its confidence threshold of ${best.threshold} before scoring the test volumes. Training used frozen v1.0.1. We reran the final epoch on CPU after a numerical error on the Apple GPU.`,historyChart(history,a=>a.AP50_95,best.epoch))+
+ sectionTitle('Will the detector transfer to other editions?')+
+ `<p>All 13 volumes come from one edition. Our next step is to test this checkpoint on other guqin collections with different typefaces, margins and printing quality. We then plan to train on several collections and leave one entire book out each time, tracking small-note recall alongside mAP.</p>`
 }
 function recResults(){
  const labels=['Global retrieval','Known role','R1 · visual','R2 · fields','R3 · contrastive'];

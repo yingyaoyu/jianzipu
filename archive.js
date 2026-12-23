@@ -4,7 +4,7 @@ const roles=roleNames;
 const archStatus=['Manually checked','Visually reviewed','Corroborated','Illegible','Excluded'];
 let pageMap,lookup,allRegions,revisionMap;
 async function readyArchive(){
-  if(!archiveReady)archiveReady=Promise.all(['collection','training','detector','recognition','experiments'].map(k=>loadScript(''+k+'.js'))).then(()=>{
+  if(!archiveReady)archiveReady=Promise.all(['collection','training','detector','recognition','experiments'].map(k=>loadScript(k+'.js'+(k==='detector'?'?v=seg30':'')))).then(()=>{
     pageMap=new Map();lookup=new Map();allRegions=[];
     for(const p of collection){
       pageMap.set(p.id,p);
@@ -110,14 +110,24 @@ function initArchive(id='',layer=''){
     $('#pageId').innerHTML=pageMode?matches.map((p,i)=>option(i,p.id,p.id===s.p)).join(''):Array.from({length:groups},(_,i)=>option(i,'Set '+(i+1)+' of '+groups,s.limit===i)).join('');
     $('#prPage').disabled=none||currentIndex()<1;$('#nxPage').disabled=none||currentIndex()===groups-1;$('#pageId').disabled=none;
     if(none){$('#arcLeft').innerHTML='<p class="emptyText">No matching regions. Try another label or reset the filters.</p>';$('#arcLabel').innerHTML='';return}
-    const p=currentPage(),pred=detector.boxes[p.id];
+    const p=currentPage(),models=detector.benchmark;
+    const model=models[s.detectorIndex||0],sample=model.examples[p.id];
+    const pred=sample?sample.boxes:detector.boxes[p.id];
+    const caption=sample?model.name+' · '+model.label:'YOLO26s · Studio';
     if(pageMode){
       const a=pred?s.layer:s.layer==='none'?'none':'truth';
-      $('#arcLeft').innerHTML=`<div class="toolbar"><select id="layer" aria-label="Overlay">${opts([['truth','Reviewed boxes'],...pred?[['both','Review + YOLO'],['yolo','YOLO predictions']]:[],['none','Original scan']],a)}</select><span class="spacer"></span>${ib('minus','minus','Zoom out')}<button id="fit">Fit</button>${ib('plus','plus','Zoom in')}</div>
+      $('#arcLeft').innerHTML=`${sample?`<div class="modelPick"><select id="testDetector" aria-label="Test detector">${models.map((m,i)=>option(i,m.name+' · '+m.label,m===model)).join('')}</select><span aria-live="polite">Full page · ${sample.tp} found · ${sample.fp} extra · ${sample.fn} missed</span></div>`:''}
+        <div class="toolbar"><select id="layer" aria-label="Overlay">${opts([['truth','Reviewed boxes'],...pred?[['both','Review + predictions'],['yolo','Predictions']]:[],['none','Original scan']],a)}</select><span class="spacer"></span>${ib('minus','minus','Zoom out')}<button id="fit">Fit</button>${ib('plus','plus','Zoom in')}</div>
         <div class="archiveViewport"><div id="archivePaper" style="aspect-ratio:${p.w}/${p.h}"><img src="${archivePath(p.id)}" alt="Tianwenge volume ${p.vol}, ${p.id}">
         ${a==='truth'||a==='both'?filteredPage().map(r=>`<button class="hit ${r.id===item().id?'active':''}" data-box="${r.id}" title="${r.code} · ${esc(r.label)}" aria-label="${r.code}" style="${boxStyle(r.xy,p.w,p.h)}"></button>`).join(''):''}
-        ${pred&&(a==='both'||a==='yolo')?pred.map(b=>`<span class="predictBox" style="${boxStyle(b,p.w,p.h)}" title="YOLO score ${b[4]}"></span>`).join(''):''}</div></div>
-        <div class="legend">${a==='none'?'Original page':a!=='yolo'?'<span>Reviewed</span><span>Selected</span>':''}${pred&&['yolo','both'].includes(a)?`<span class="yolo">YOLO26s · ${pred.length} boxes</span>`:''}<span class="spacer"></span>${p.w} × ${p.h} px</div>`;
+        ${pred&&(a==='both'||a==='yolo')?pred.map(b=>`<span class="predictBox" style="${boxStyle(b,p.w,p.h)}" title="Prediction score ${b[4]}"></span>`).join(''):''}</div></div>
+        <div class="legend">${a==='none'?'Original page':a!=='yolo'?'<span>Reviewed</span><span>Selected</span>':''}${pred&&['yolo','both'].includes(a)?`<span class="yolo">${caption} · ${pred.length} boxes</span>`:''}<span class="spacer"></span>${p.w} × ${p.h} px</div>`;
+      if(sample)$('#testDetector').onchange=e=>{
+        s.detectorIndex=+e.target.value;
+        if(!['both','yolo'].includes(s.layer))s.layer='both';
+        const view=$('.archiveViewport'),x=view.scrollLeft,y=view.scrollTop;
+        render();$('.archiveViewport').scrollTo(x,y);$('#testDetector').focus({preventScroll:true})
+      };
       $('#layer').onchange=e=>{s.layer=e.target.value;render()};
       function scale(by){
         if(by!==undefined)imageZoom=by?Math.max(1,Math.min(5,imageZoom+by)):1;

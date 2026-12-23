@@ -18,12 +18,12 @@ function home(){
   ${pathway()}<section class="demo">${studioHead()}${playerHTML(false)}</section>${homeNotes()}`
 }
 function resultHead(s){
-  return `<section class="resultHead"><div class="eyebrow">Performance results</div><h1>${s.en} <span lang="zh">${s.zh}</span></h1><p>Book ${s.book} · ${s.pages} ${s.pages===1?'page':'pages'} · ${nfmt(s.boxes)} regions · ${nfmt(s.events)} events · ${s.id?'Pitch-only CRF with reference pitch input':'Manual reading with rule-based pitch'}</p></section>`
+  return `<section class="resultHead"><div class="eyebrow">Performance results</div><h1>${s.en} <span lang="zh">${s.zh}</span></h1><p>Book ${s.book} · ${s.pages} ${s.pages===1?'page':'pages'} · ${nfmt(s.boxes)} regions · ${nfmt(s.events)} events · ${s.id?'Pitch-only CRF with reference pitch input':'Manual reading with rule-based pitch'} · <a href="#segmentation/results">Segmentation results</a></p></section>`
 }
 const archiveNeeded=(i,t)=>i<=1&&(t==='data'||t==='results');
 function installArchive(i,t){
   if(i===1&&t==='data')initRevisions();
-  if(i===0&&t==='results')initArchive('twg15-0001-G001','both');
+  if(i===0&&t==='results'){archiveState.detectorIndex=0;initArchive('twg17-0001','both')}
   else if(i===1&&t==='results')initArchive('twg15-0001-G001');
   else initArchive('twg6-0001-G010')
 }

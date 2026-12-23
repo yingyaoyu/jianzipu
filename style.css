@@ -302,3 +302,31 @@ details{margin-top:17px;font-size:.875rem;color:#4b5047}summary{margin-bottom:12
 @media(max-width:600px){.score .micro{font-size:11px}.exhibitNote{padding-inline:5px}}
 
 .neighbours button>img{width:100%;aspect-ratio:1;object-fit:contain}dialog{border-radius:12px;border:1px solid var(--line);padding:20px}dialog::backdrop{background:#17191580}
+
+/* Segmentation benchmark */
+.segRank th,.segRank td{text-align:right;padding:11px 12px}
+.segRank :is(th,td):first-child{text-align:left;padding-left:17px}
+.segRank th:nth-child(2){text-align:left}
+.segRank td a:hover{text-decoration:underline;text-underline-offset:3px}
+.segRank .on td{color:var(--wine);font-weight:600}
+.segRank td small{font-weight:400}
+.apValue{display:flex;align-items:center;gap:13px;justify-content:space-between}
+.apTrack{width:clamp(90px,14vw,210px);height:8px;border-radius:2px;background:#eae7df;overflow:hidden}
+.apTrack span{display:block;height:100%;background:var(--tea)}
+.on .apTrack{background:#fff7f2}.on .apTrack span{background:var(--red)}
+.segNote{color:var(--grey);font-size:.91rem;max-width:102ch}
+.segMethod{border-block:1px solid var(--line);padding:17px 0}
+.segMethod summary{font-weight:500;color:var(--wine)}
+.segMethod p{margin:14px 0;font-size:.96rem}
+#arcLeft .toolbar{flex-wrap:wrap}
+.modelPick{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;background:var(--faint);border-bottom:1px solid var(--line);font-size:.85rem}
+.modelPick select{max-width:100%;font-size:.89rem}
+@media(max-width:760px){
+ .segRank :is(th,td){padding:10px 8px;font-size:.83rem}
+ .segRank :is(th,td):first-child{padding-left:10px;position:sticky;left:0;background:var(--panel);box-shadow:1px 0 var(--line)}
+ .segRank th:first-child{background:var(--faint);z-index:3}
+ .segRank .on td:first-child{background:var(--light)}
+ .apTrack{width:clamp(38px,18vw,100px)}
+ .apValue{gap:7px}
+ .modelPick select{width:100%}
+}
