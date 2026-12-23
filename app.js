@@ -14,11 +14,11 @@ $('#skip').onclick=e=>{e.preventDefault();main.focus()};
 function showTitle(t){document.title=t+' · Jianzipu Studio'}
 function home(){
   return `<div class="intro"><img src="guqin.png" class="landscape" alt="A lacquered guqin above a misty landscape"><div class="introText"><div class="eyebrow">Guqin tablature <span lang="zh">减字谱</span></div>
-  <h1>From score to <em>sound</em></h1><p>Jianzipu encodes how to play the guqin. Try the rhythm generator on ten works, or follow all 36 scores in the earlier player.</p>${labLink()}</div></div>
-  ${pathway()}<section class="demo">${studioHead()}${playerHTML(false)}</section>${homeNotes()}`
+  <h1>From score to <em>sound</em></h1><p>How much of a performance does the score specify? Hear two plucks and four pitches in <i>Guqin Yin</i>. Listen for the moment the left hand moves.</p><div class="entryLinks">${listenLink()}<a class="smallLink" href="#generation/demo">Rhythm Lab →</a></div></div></div>
+  ${pathway()}<section class="demo">${studioHead()}${playerHTML(false)}</section>${findings()}${homeNotes()}`
 }
 function resultHead(s){
-  return `<section class="resultHead"><div class="eyebrow">Performance results</div><h1>${s.en} <span lang="zh">${s.zh}</span></h1><p>Book ${s.book} · ${s.pages} ${s.pages===1?'page':'pages'} · ${nfmt(s.boxes)} regions · ${nfmt(s.events)} events · ${s.id?'Pitch-only CRF with reference pitch input':'Manual reading with rule-based pitch'} · <a href="#segmentation/results">Segmentation results</a></p></section>`
+  return `<section class="resultHead">${s.id?'':'<a class="smallLink" href="#listen">Compare the two versions of bar 20 →</a>'}<div class="eyebrow">Performance results</div><h1>${s.en} <span lang="zh">${s.zh}</span></h1><p>Book ${s.book} · ${s.pages} ${s.pages===1?'page':'pages'} · ${nfmt(s.boxes)} regions · ${nfmt(s.events)} events · ${s.id?'Pitch-only CRF with reference pitch input':'Manual reading with rule-based pitch'} · <a href="#segmentation/results">Segmentation results</a></p></section>`
 }
 const archiveNeeded=(i,t)=>i<=1&&(t==='data'||t==='results');
 function installArchive(i,t){
@@ -36,7 +36,7 @@ async function drawPage(preserve=false){
   $$('.top a').forEach(a=>a.getAttribute('href')==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const loadMessage=setTimeout(()=>{if(seq===generation)main.innerHTML='<p class="loading">Opening the score collection…</p>'},280);
   try{
-    if(k==='results'||k==='overview'){
+    if(k==='listen'){showTitle('Two plucks, four pitches');disposePage=mountListening()}else if(k==='results'||k==='overview'){
       const full=k==='results';
       if(full&&parts[1]!==undefined&&songs[+parts[1]]){current=+parts[1];selected=Math.max(0,Math.min(songs[current].events-1,Math.trunc(+parts[2]||0)))}
       const meta=songs[current],d=await songData(current);if(seq!==generation)return;
@@ -52,6 +52,7 @@ async function drawPage(preserve=false){
       showTitle(stages[i]);main.innerHTML=`<article>${chapterHead(i,tab)}${body}${chapterFoot(i,tab)}</article>`;
       if(tab==='demo')disposePage=mountLab();
       if(archiveNeeded(i,tab))installArchive(i,tab);
+      if(parts[2]==='timing')$('#timing')?.scrollIntoView();
       if($('#pitchResult'))initPitch();
       if($('#pieceComparison'))initCompare();
       if($('#fixes'))initFixes();

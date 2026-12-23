@@ -6,6 +6,21 @@ An interactive study of Chinese guqin tablature by Yingyao Yu. Follow the four s
 
 This repository hosts the portfolio website. It includes selected historical pages, experimental predictions and 36 playable visualizations. The player displays typeset transcriptions. The Guqin Yin case study follows a manual reading. The other 35 previews use corrected reference pitches by default. The optional rule estimates are experimental. The linked research pages give the evaluation protocol and denominators.
 
+## How much of a performance does the score specify?
+
+[Compare two phrasings of bar 20](https://yingyaoyu.github.io/jianzipu/#listen) in English or Chinese. Listen for the first slide. Both versions keep the second pluck on beat two. A uses the printed durations and B uses an earlier timing model. These clips use the same reviewed reading and sample bank as the full *Guqin Yin* player. The excerpts start at 42 seconds in the reference render and 38 seconds in the predicted render. Each runs for two seconds with a 40 ms fade, with 450 ms between examples in the comparison.
+
+### Experiments
+
+| Question | Finding | Evaluation |
+| --- | --- | --- |
+| [Locate the notation](https://yingyaoyu.github.io/jianzipu/#segmentation/results) | YOLO26s reached 98.74% AP50 | 205 pages, 12,144 regions |
+| [Read a complete glyph](https://yingyaoyu.github.io/jianzipu/#recognition/results) | R10 matched 95.21% overall and 74.39% on unseen combinations | 4,276 verified crops including 488 unseen. The separate Real-JZ result was 52.67% on 2,339 images. |
+| [Infer pitch](https://yingyaoyu.github.io/jianzipu/#generation/results) | V4.1 matched 58.97% and V4.2 matched 60.29% | 20,262 reference notes in 31 development pieces with tuning and boundaries supplied, using the same corrected octave conventions |
+| [Compare timing](https://yingyaoyu.github.io/jianzipu/#generation/results/timing) | The mean absolute gap in pattern frequencies fell from 11.90 to 8.07 percentage points | Independent notes versus whole gestures with reference pitches and groupings in sevenfold cross-validation on 28 works |
+
+The player preserves earlier predictions for inspection. The research figures use separate inputs and cannot be multiplied to estimate performance on a new score.
+
 ## [Rhythm lab](https://yingyaoyu.github.io/jianzipu/#generation/demo)
 
 Choose one of ten works and listen to a bar, a gesture or the whole piece. The new player draws durations in your browser from compact, precomputed distributions. Only the selected work loads. The pitch sequence is fixed. Review the [ablation results](https://yingyaoyu.github.io/jianzipu/#generation/results) to distinguish what the BiLSTM learns from what the training library provides. The earlier player and the V3 experiment have separate model and data versions.
