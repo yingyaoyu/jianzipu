@@ -9,7 +9,9 @@ function explanation(rows){return `<div class="explanation">${rows.map(([a,b])=>
 function fig(title,desc,body){return `<figure class="panel"><h3>${title}</h3><p>${desc}</p>${body}</figure>`}
 function chapterHead(i,tab){
  const title=stages[i],base=title.toLowerCase();
- return pageTitle('Research pipeline · '+(i+1)+' of 4',title,stageDescription[i])+partNav(base,tab,[['model','Architecture'],['data','Dataset & review'],['results','Results']])
+ const tabs=[['model','Architecture'],['data','Dataset & review'],['results','Results']];
+ if(i===2)tabs.unshift(['demo','Rhythm lab']);
+ return (tab==='demo'?'':pageTitle('Research pipeline · '+(i+1)+' of 4',title,stageDescription[i]))+partNav(base,tab,tabs)
 }
 function chapterFoot(i,tab){
  const links=[['data','Explore dataset'],['results','Inspect results'],['model','View architecture']].filter(([x])=>x!==tab);
@@ -24,7 +26,7 @@ function architecture(i){
  ()=>fig('Retrieval and visual decoding','The solid upper route runs on the frozen training gallery. The lower route shows the visual decoder. The R1 experiment measures that decoder on its own, with retrieval disabled.',recognitionFigure())+
  explanation([['Image search','Threshold the ink, trim the outer 1% of its mass on each side and blur a 32 × 32 thumbnail. Center and normalize its 1,024 values. The five closest training examples are ranked by cosine similarity.'],['Visual model','ResNet-18 produces two spatial scales. A 256-dimensional embedding supports learned retrieval. Five local queries inspect tone, finger, position, pluck and string. The Transformer decodes up to 48 steps.'],['What the tree means','The model maps Chinese characters to token IDs and then to learned embeddings. The English tree displays the parsed fields. Later experiments add field supervision and a contrastive loss.']])+
  fig('When can a reading be reused?','The default reader accepts an identical pixel match with a checked, unambiguous label. On new scans the top image is only a candidate. R1 trains on character sequences and roles with loss weights of 1 and 0.2. Its visual proposals are shown separately, pending calibration.',''),
- ()=>fig('Two paths to a timed performance','The first path uses hand-read fingerings. The second isolates rhythm prediction by supplying pitches from the paired edition.',generationFigure())+
+ ()=>labIntro()+fig('Earlier experiments · two timing paths','The first path uses hand-read fingerings. The second isolates rhythm prediction by supplying pitches from the paired edition.',generationFigure())+
  explanation([['Calculate pitch','For an open string use its tuned frequency. Pressing at a position with vibrating fraction L gives f₀ / L. At a harmonic node p/q in lowest terms, use q × f₀. Fractional hui interpolate between markers.'],['Rank bar patterns','For Guqin Yin, group simultaneous notes. For the known number of onsets, rank two-beat patterns using smoothed statistics of pitch classes, intervals, direction and harmonics. Accumulate the winning durations.'],['Predict duration labels','For other scores, a linear-chain conditional random field (CRF) scores pitch classes, neighbours, adjacent pairs and boundary tokens. Viterbi decoding chooses a duration sequence per bar. It may change the total length.']])+pitchLab(),
  ()=>fig('V5 · from event to resonance','A performance event carries a source glyph, target frequency, start beat, duration and pluck identity. Simultaneous trajectories can share a beat.',renderFigure())+
  explanation([['Clock and attacks','Map beats to seconds at a fixed tempo or interpolate between timing anchors. Choose a recorded note near the target, rotate between takes, then transpose to the desired frequency.'],['One sound, several targets','A slide keeps the original pluck ID. Move the pitch along its trajectory, add vibrato and scale contact noise with movement. Damp the sound when the same string is stopped again.'],['Space and decay','Short resonances suggest the wooden body. Quiet harmonics of the seven open strings add sympathetic vibration. Frequency-dependent reflections darken the tail before stereo level matching.']])+
@@ -137,7 +139,7 @@ function progressBar(t,v,n,alt=false){
  return `<div class="metricBar"><span>${t}</span><div><i class="${alt?'secondary':''}" style="width:${v/n*100}%"></i></div><b>${pct(v/n,2)}</b><small>${nfmt(v)} / ${nfmt(n)}</small></div>`
 }
 function musicData(){
- return metrics([['71','GitHub scores'],['36','Same-edition pairs'],['161','Printed pages'],['17,084','Cut regions']])+
+ return labDataset()+metrics([['71','GitHub scores'],['36','Same-edition pairs'],['161','Printed pages'],['17,084','Cut regions']])+
  sectionTitle('Match the edition before aligning notes')+`<p>The <a href="https://github.com/lukewys/Guqin-Dataset">Guqin-Dataset</a> release contains 71 complete MusicXML scores and 408 section files. The complete works contain 39,623 note records, including 104 rests and 1,798 additional chord tones. Three volumes of <i>Guqin Kaoji Quji</i> match 36 scores. Nineteen other titles refer to different editions and 16 have no match in these books.</p>`+
  explanation([['Locate the tablature','Across 1,141 lines, the upper numbered notation provides a comparison and the lower line supplies the crops. Guqin Yin has 73 hand-drawn boxes. The other 35 use connected ink, spacing and projection rules.'],['Link the events','The first alignment links 20,817 of 21,153 records to 15,923 distinct regions. It leaves 282 unlocated events, 54 rests and 1,161 silent or unmatched boxes. A region can control several attacks.'],['Keep works together','The paired split has 22 training, 6 validation and 8 test pieces. The historical 71-work CRF experiment uses a separate 49 / 11 / 11 split. Repeats and chord tones retain their shared origins.']])+
  sectionTitle('Correction history')+
@@ -164,7 +166,7 @@ function initFixes(){
 }
 function generationResults(){
  const t=catalog.transfer,paired=songs.slice(1),total=k=>paired.reduce((a,b)=>a+b[k],0);
- return sectionTitle('Rhythm prediction')+
+ return labResults()+sectionTitle('Earlier experiments · rhythm prediction')+
  `<div class="panel bars"><h3>Pitch-only CRF · held-out works</h3><p>5,589 notated events in 11 test pieces, with reference pitch classes and known bar boundaries. The model can see one future pitch.</p>${progressBar('CRF',2647,5589)}${progressBar('Half-beat baseline',2173,5589,true)}<p>Model selection used validation loss on 11 pieces after fitting 26,833 events in 49 training works. The historical evaluation predates the transcription corrections.</p>${historyChart(catalog.report.history,e=>e.validation_nll_per_event,6)}<small>Validation negative log-likelihood per event · lower is better · selected epoch 6</small></div>`+
  sectionTitle('Guqin Yin · a worked reading',`<a class="lineBtn" href="${resultHref(0,0)}">Compare performances</a>`)+
  metrics([['95 / 95','Pitch names in agreement'],['55 / 93','Onset durations in agreement'],['12 / 30','Entire bars in agreement'],['60 / 66','Predicted / reference beats']])+

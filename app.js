@@ -14,7 +14,7 @@ $('#skip').onclick=e=>{e.preventDefault();main.focus()};
 function showTitle(t){document.title=t+' · Jianzipu Studio'}
 function home(){
   return `<div class="intro"><img src="guqin.png" class="landscape" alt="A lacquered guqin above a misty landscape"><div class="introText"><div class="eyebrow">Guqin tablature <span lang="zh">减字谱</span></div>
-  <h1>From score to <em>sound</em></h1><p>Jianzipu encodes how to play the guqin. Explore the scans, read the fingerings and listen to 36 scores with a moving playhead.</p></div></div>
+  <h1>From score to <em>sound</em></h1><p>Jianzipu encodes how to play the guqin. Try the rhythm generator on ten works, or follow all 36 scores in the earlier player.</p>${labLink()}</div></div>
   ${pathway()}<section class="demo">${studioHead()}${playerHTML(false)}</section>${homeNotes()}`
 }
 function resultHead(s){
@@ -46,10 +46,11 @@ async function drawPage(preserve=false){
       if(!full)$('#hearExample').onclick=()=>audition(hz(60));
       if(full&&location.hash!==resultHref())history.replaceState(null,'',resultHref());
     }else if(i!==-1){
-      const tab=['data','results'].includes(parts[1])?parts[1]:'model';
+      const tab=i===2&&parts[1]==='demo'?'demo':['data','results'].includes(parts[1])?parts[1]:'model';
       if(archiveNeeded(i,tab))await readyArchive();if(seq!==generation)return;
-      const body=tab==='data'?[segData,recData,musicData,renderData][i]():tab==='results'?[segResults,recResults,generationResults,renderResults][i]():architecture(i);
+      const body=tab==='demo'?labHTML():tab==='data'?[segData,recData,musicData,renderData][i]():tab==='results'?[segResults,recResults,generationResults,renderResults][i]():architecture(i);
       showTitle(stages[i]);main.innerHTML=`<article>${chapterHead(i,tab)}${body}${chapterFoot(i,tab)}</article>`;
+      if(tab==='demo')disposePage=mountLab();
       if(archiveNeeded(i,tab))installArchive(i,tab);
       if($('#pitchResult'))initPitch();
       if($('#pieceComparison'))initCompare();

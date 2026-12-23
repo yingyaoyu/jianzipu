@@ -6,6 +6,10 @@ An interactive study of Chinese guqin tablature by Yingyao Yu. Follow the four s
 
 This repository hosts the portfolio website. It includes selected historical pages, experimental predictions and 36 playable visualizations. The player displays typeset transcriptions. The Guqin Yin case study follows a manual reading. The other 35 previews use corrected reference pitches by default. The optional rule estimates are experimental. The linked research pages give the evaluation protocol and denominators.
 
+## [Rhythm lab](https://yingyaoyu.github.io/jianzipu/#generation/demo)
+
+Choose one of ten works and listen to a bar, a gesture or the whole piece. The new player draws durations in your browser from compact, precomputed distributions. Only the selected work loads. The pitch sequence is fixed. Review the [ablation results](https://yingyaoyu.github.io/jianzipu/#generation/results) to distinguish what the BiLSTM learns from what the training library provides. The earlier player and the V3 experiment have separate model and data versions.
+
 ## Materials
 
 - Yingkai Liu, [JZ-TWG v1](https://doi.org/10.17632/d6wf3ndx9s.1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected historical pages with annotated regions, cropped examples and revised labels.
