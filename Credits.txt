@@ -1,0 +1,22 @@
+Jianzipu Studio • Guqin V2 • 44.1 kHz / 24-bit
+These adapted samples are provided under Creative Commons Attribution 4.0.
+https://creativecommons.org/licenses/by/4.0/
+
+Source audio from Freesound, CC BY 4.0
+RafaelCaro — Guqin-song.wav (2013), performance of parts of Meihua San Nong
+https://freesound.org/people/RafaelCaro/sounds/176265/
+xserra — Guqin-1.wav (2012), student playing in Beijing
+https://freesound.org/people/xserra/sounds/161908/
+xserra — Guqin-2.wav (2012), teacher playing in Beijing
+https://freesound.org/people/xserra/sounds/161907/
+xserra — Guqin-3.wav (2012), teacher playing in Beijing
+https://freesound.org/people/xserra/sounds/161906/
+xserra — Guqin-4.wav (2012), teacher playing in Beijing
+https://freesound.org/people/xserra/sounds/161905/
+
+Source files are the public high-quality MP3 previews. Changes include mono
+conversion, note isolation, spectral cleaning, pitch correction, shaping
+partials, balancing dynamics and extending decay. The two patches are selected
+by timbre. They do not establish the original string or left-hand technique.
+See samples.csv for individual clip times. No endorsement is implied.
+This notice concerns the sample bank only. The scores have separate sources.
